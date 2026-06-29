@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client.name }} Buckets — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">{{ client.name }}</h2>
+        <p class="text-muted mb-0">S3 buckets · {{ client.access_mode.replace('_', ' ')|title }} · {{ client.default_region }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if include_stats %}
+        <a href="{{ url_for('buckets.index', client_id=client.id) }}" class="btn btn-outline-secondary btn-sm">Hide sizes</a>
+        {% else %}
+        <a href="{{ url_for('buckets.index', client_id=client.id, include_stats=1) }}" class="btn btn-outline-secondary btn-sm">Load sizes</a>
+        {% endif %}
+        <a href="{{ url_for('clients.list_clients') }}" class="btn btn-outline-secondary btn-sm">All clients</a>
+    </div>
+</div>
+
+{% if templates %}
+<form method="POST" action="{{ url_for('buckets.bulk_apply', client_id=client.id) }}" id="bulk-form">
+    <div class="card-panel p-3 mb-3">
+        <div class="d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label class="form-label small text-muted mb-1">Bulk apply templates</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for template in templates %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="rules" value="{{ template.slug }}" id="bulk-{{ template.slug }}">
+                        <label class="form-check-label small" for="bulk-{{ template.slug }}">{{ template.name }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-warning btn-sm" onclick="return confirm('Apply selected templates to all checked buckets?')">
+                Bulk apply to selected buckets
+            </button>
+        </div>
+    </div>
+
+    <div class="card-panel p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 2rem;"><input type="checkbox" id="select-all"></th>
+                        <th>Bucket</th>
+                        <th>Region</th>
+                        <th>Size (GB)</th>
+                        <th>Objects</th>
+                        <th>Metrics</th>
+                        <th>Existing Rules</th>
+                        <th>Apply Templates</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bucket in buckets %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="buckets" value="{{ bucket.name }}" form="bulk-form" class="bucket-select">
+                        </td>
+                        <td><strong>{{ bucket.name }}</strong></td>
+                        <td>{{ bucket.region }}</td>
+                        <td>{{ bucket.size_gb }}</td>
+                        <td>{{ bucket.object_count }}</td>
+                        <td class="small text-muted">{{ bucket.metrics_source }}</td>
+                        <td class="small">
+                            {% if bucket.lifecycle_rule_ids %}
+                                {% for rule_id in bucket.lifecycle_rule_ids %}
+                                <div>{{ rule_id }}</div>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">None</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form id="apply-{{ loop.index }}" method="POST" action="{{ url_for('buckets.preview', client_id=client.id) }}">
+                                <input type="hidden" name="bucket" value="{{ bucket.name }}">
+                                {% for template in templates %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="rules" value="{{ template.slug }}" id="rule-{{ loop.index }}-{{ template.slug }}">
+                                    <label class="form-check-label small" for="rule-{{ loop.index }}-{{ template.slug }}">{{ template.rule_id() }}</label>
+                                </div>
+                                {% endfor %}
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            <button form="apply-{{ loop.index }}" type="submit" class="btn btn-primary btn-sm">Preview</button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            {% if error_message %}Unable to load buckets.{% else %}No buckets found.{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+{% else %}
+<div class="alert alert-warning">No active lifecycle templates. <a href="{{ url_for('admin.list_templates') }}">Create one</a>.</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const selectAll = document.getElementById('select-all');
+    if (selectAll) {
+        selectAll.addEventListener('change', () => {
+            document.querySelectorAll('.bucket-select').forEach(cb => {
+                cb.checked = selectAll.checked;
+            });
+        });
+    }
+</script>
+{% endblock %}

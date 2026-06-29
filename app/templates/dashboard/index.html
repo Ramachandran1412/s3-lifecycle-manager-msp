@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">Dashboard</h2>
+        <p class="text-muted mb-0">Manage S3 lifecycle policies across your client accounts.</p>
+    </div>
+    <a href="{{ url_for('clients.create_client') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add Client
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="label">Active Clients</div>
+            <div class="value">{{ active_client_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="label">Total Clients</div>
+            <div class="value">{{ clients|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="label">Rule Templates</div>
+            <div class="value">{{ template_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card-panel p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Clients</h5>
+                <a href="{{ url_for('clients.list_clients') }}" class="btn btn-sm btn-outline-secondary">View all</a>
+            </div>
+            {% if clients %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Access</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients[:6] %}
+                        <tr>
+                            <td>
+                                <strong>{{ client.name }}</strong>
+                                {% if client.aws_account_id %}
+                                <div class="text-muted small">{{ client.aws_account_id }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ client.access_mode.replace('_', ' ')|title }}</td>
+                            <td>
+                                {% if client.is_active %}
+                                <span class="badge text-bg-success">Active</span>
+                                {% else %}
+                                <span class="badge text-bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('buckets.index', client_id=client.id) }}" class="btn btn-sm btn-outline-primary">Buckets</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No clients yet. Add your first client to get started.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card-panel p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Recent Activity</h5>
+                <a href="{{ url_for('audit.index') }}" class="btn btn-sm btn-outline-secondary">Full log</a>
+            </div>
+            {% if recent_audit %}
+            <ul class="list-group list-group-flush">
+                {% for entry in recent_audit %}
+                <li class="list-group-item px-0">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ entry.action }}</strong>
+                        <span class="badge {% if entry.status == 'success' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ entry.status }}</span>
+                    </div>
+                    <div class="small text-muted">
+                        {{ entry.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+                        {% if entry.client %} · {{ entry.client.name }}{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted mb-0">No activity recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

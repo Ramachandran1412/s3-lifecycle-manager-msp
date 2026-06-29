@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Preview — {{ bucket_name }} — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">Preview lifecycle change</h2>
+        <p class="text-muted mb-0">{{ client.name }} · {{ bucket_name }}</p>
+    </div>
+    <a href="{{ url_for('buckets.index', client_id=client.id) }}" class="btn btn-outline-secondary btn-sm">Back to buckets</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card-panel p-3">
+            <h6>Selected templates</h6>
+            <ul class="mb-0">
+                {% for template in templates %}
+                <li>{{ template.name }} <span class="text-muted">({{ template.rule_id() }})</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card-panel p-3 mt-3">
+            <h6>Summary</h6>
+            <p class="mb-1"><strong>Added:</strong> {{ preview.added|join(', ') if preview.added else 'None' }}</p>
+            <p class="mb-1"><strong>Removed:</strong> {{ preview.removed|join(', ') if preview.removed else 'None' }}</p>
+            <p class="mb-0"><strong>Preserved custom rules:</strong> {{ preview.preserved|join(', ') if preview.preserved else 'None' }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('buckets.apply', client_id=client.id) }}" class="mt-3">
+            <input type="hidden" name="bucket" value="{{ bucket_name }}">
+            <input type="hidden" name="confirm" value="yes">
+            {% for slug in selected_slugs %}
+            <input type="hidden" name="rules" value="{{ slug }}">
+            {% endfor %}
+            <button type="submit" class="btn btn-primary w-100" onclick="return confirm('Apply these lifecycle rules to {{ bucket_name }}?')">
+                Confirm and apply
+            </button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-panel p-3 mb-3">
+            <h6>Before</h6>
+            <pre class="mb-0 small bg-light p-3 rounded">{{ preview.before | tojson(indent=2) }}</pre>
+        </div>
+        <div class="card-panel p-3">
+            <h6>After</h6>
+            <pre class="mb-0 small bg-light p-3 rounded">{{ preview.after | tojson(indent=2) }}</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

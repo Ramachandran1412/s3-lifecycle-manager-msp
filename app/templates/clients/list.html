@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Clients — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">Clients</h2>
+        <p class="text-muted mb-0">Configure AWS access for each client account you manage.</p>
+    </div>
+    <a href="{{ url_for('clients.create_client') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add Client
+    </a>
+</div>
+
+<div class="card-panel p-3">
+    {% if clients %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>AWS Account</th>
+                    <th>Access Mode</th>
+                    <th>Region</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td>
+                        <strong>{{ client.name }}</strong>
+                        <div class="text-muted small">{{ client.slug }}</div>
+                    </td>
+                    <td>{{ client.aws_account_id or '—' }}</td>
+                    <td>
+                        <span class="badge text-bg-light text-dark border">
+                            {{ client.access_mode.replace('_', ' ')|title }}
+                        </span>
+                        <div class="small text-muted mt-1">{{ client.access_label() }}</div>
+                    </td>
+                    <td>{{ client.default_region }}</td>
+                    <td>
+                        {% if client.is_active %}
+                        <span class="badge text-bg-success">Active</span>
+                        {% else %}
+                        <span class="badge text-bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('buckets.index', client_id=client.id) }}" class="btn btn-outline-primary">Buckets</a>
+                            <a href="{{ url_for('clients.edit_client', client_id=client.id) }}" class="btn btn-outline-secondary">Edit</a>
+                            <form method="POST" action="{{ url_for('clients.test_connection', client_id=client.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-outline-info">Test</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <p class="text-muted mb-3">No clients configured yet.</p>
+        <a href="{{ url_for('clients.create_client') }}" class="btn btn-primary">Add your first client</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

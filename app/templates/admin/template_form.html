@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{% if template %}Edit{% else %}New{% endif %} Template — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">{% if template %}Edit Template{% else %}New Template{% endif %}</h2>
+        <p class="text-muted mb-0">Define a reusable S3 lifecycle rule in AWS JSON format.</p>
+    </div>
+    <a href="{{ url_for('admin.list_templates') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card-panel p-4">
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Name *</label>
+                    <input type="text" name="name" class="form-control" value="{{ template.name if template else '' }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Slug</label>
+                    <input type="text" name="slug" class="form-control" value="{{ template.slug if template else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="2">{{ template.description if template else '' }}</textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rule JSON *</label>
+                    <textarea name="rule_definition" class="form-control font-monospace" rows="12" required>{% if template %}{{ template.rule_definition }}{% else %}{
+  "ID": "CustomRuleExample",
+  "Status": "Enabled",
+  "Filter": {"Prefix": "logs/"},
+  "Expiration": {"Days": 365}
+}{% endif %}</textarea>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if not template or template.is_active %}checked{% endif %}>
+                    <label class="form-check-label" for="is_active">Active</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Save template</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

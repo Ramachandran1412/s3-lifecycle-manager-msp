@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{% if client %}Edit{% else %}Add{% endif %} Client — {{ config.APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2 class="mb-1">{% if client %}Edit Client{% else %}Add Client{% endif %}</h2>
+        <p class="text-muted mb-0">Connect to a client AWS account via cross-account role or local profile.</p>
+    </div>
+    <a href="{{ url_for('clients.list_clients') }}" class="btn btn-outline-secondary">Back</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card-panel p-4">
+            <form method="POST">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Client name *</label>
+                        <input type="text" name="name" class="form-control" value="{{ client.name if client else '' }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Slug</label>
+                        <input type="text" name="slug" class="form-control" value="{{ client.slug if client else '' }}" placeholder="auto-generated">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">AWS account ID</label>
+                        <input type="text" name="aws_account_id" class="form-control" value="{{ client.aws_account_id if client else '' }}" placeholder="123456789012">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Default region</label>
+                        <input type="text" name="default_region" class="form-control" value="{{ client.default_region if client else 'us-east-1' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Storage Lens config ID</label>
+                        <input type="text" name="storage_lens_config_id" class="form-control" value="{{ client.storage_lens_config_id if client else '' }}">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Access mode</label>
+                        <select name="access_mode" class="form-select" id="access-mode">
+                            <option value="assume_role" {% if not client or client.access_mode == 'assume_role' %}selected{% endif %}>Assume cross-account IAM role (recommended)</option>
+                            <option value="profile" {% if client and client.access_mode == 'profile' %}selected{% endif %}>AWS CLI profile (local/dev)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 assume-role-fields">
+                        <label class="form-label">Role ARN</label>
+                        <input type="text" name="role_arn" class="form-control" value="{{ client.role_arn if client else '' }}" placeholder="arn:aws:iam::123456789012:role/MSP-S3Lifecycle">
+                    </div>
+                    <div class="col-md-6 assume-role-fields">
+                        <label class="form-label">External ID</label>
+                        <input type="text" name="external_id" class="form-control" value="{{ client.external_id if client else '' }}">
+                    </div>
+
+                    <div class="col-md-6 profile-fields">
+                        <label class="form-label">AWS profile name</label>
+                        <input type="text" name="aws_profile" class="form-control" value="{{ client.aws_profile if client else '' }}" placeholder="client-acme">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3">{{ client.notes if client else '' }}</textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if not client or client.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">Active</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Save client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-panel p-3">
+            <h6>MSP setup tips</h6>
+            <ul class="small text-muted mb-0">
+                <li>Create a dedicated IAM role in each client account.</li>
+                <li>Trust your MSP management account and require an external ID.</li>
+                <li>Grant S3 lifecycle and CloudWatch read permissions.</li>
+                <li>Use AWS CLI profiles only for local testing.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleAccessFields() {
+        const mode = document.getElementById('access-mode').value;
+        document.querySelectorAll('.assume-role-fields').forEach(el => {
+            el.style.display = mode === 'assume_role' ? '' : 'none';
+        });
+        document.querySelectorAll('.profile-fields').forEach(el => {
+            el.style.display = mode === 'profile' ? '' : 'none';
+        });
+    }
+    document.getElementById('access-mode').addEventListener('change', toggleAccessFields);
+    toggleAccessFields();
+</script>
+{% endblock %}

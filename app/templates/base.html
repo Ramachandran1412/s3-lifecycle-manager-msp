@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ config.APP_NAME }}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --brand-bg: #0f172a;
+            --brand-accent: #3b82f6;
+        }
+        body { background: #f1f5f9; min-height: 100vh; }
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--brand-bg);
+            color: #e2e8f0;
+            flex-shrink: 0;
+        }
+        .sidebar .brand {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+        .sidebar .brand small { color: #94a3b8; display: block; }
+        .sidebar nav a {
+            color: #cbd5e1;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: .65rem;
+            padding: .75rem 1.5rem;
+            border-left: 3px solid transparent;
+        }
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: rgba(59,130,246,.12);
+            color: #fff;
+            border-left-color: var(--brand-accent);
+        }
+        .main-content { flex: 1; padding: 1.5rem 2rem; }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: .75rem;
+            padding: 1.25rem;
+        }
+        .stat-card .label { color: #64748b; font-size: .875rem; }
+        .stat-card .value { font-size: 1.75rem; font-weight: 700; }
+        .card-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: .75rem;
+        }
+        .badge-managed { background: #dbeafe; color: #1d4ed8; }
+        .table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #64748b; }
+        @media (max-width: 992px) {
+            .app-shell { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .sidebar nav { display: flex; overflow-x: auto; }
+            .sidebar nav a { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <strong>{{ config.APP_NAME }}</strong>
+            <small>{{ config.MSP_ORG_NAME }}</small>
+        </div>
+        <nav class="py-2">
+            <a href="{{ url_for('dashboard.index') }}" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="{{ url_for('clients.list_clients') }}" class="{% if request.endpoint and request.endpoint.startswith('clients.') %}active{% endif %}">
+                <i class="bi bi-building"></i> Clients
+            </a>
+            <a href="{{ url_for('admin.list_templates') }}" class="{% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">
+                <i class="bi bi-sliders"></i> Rule Templates
+            </a>
+            <a href="{{ url_for('audit.index') }}" class="{% if request.endpoint and request.endpoint.startswith('audit.') %}active{% endif %}">
+                <i class="bi bi-journal-text"></i> Audit Log
+            </a>
+            <a href="{{ url_for('auth.logout') }}">
+                <i class="bi bi-box-arrow-right"></i> Sign out
+            </a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ msg }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>
